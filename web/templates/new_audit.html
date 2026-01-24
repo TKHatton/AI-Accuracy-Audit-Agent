@@ -1,0 +1,507 @@
+{% extends "base.html" %}
+
+{% block title %}New Audit - AI Accuracy Audit{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-12">
+        <a href="{{ url_for('dashboard') }}" class="btn btn-outline-secondary mb-3">
+            <i class="bi bi-arrow-left"></i> Back to Dashboard
+        </a>
+        <h1>
+            <i class="bi bi-plus-circle"></i> New Audit
+        </h1>
+    </div>
+</div>
+
+<!-- Quick Setup Options -->
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card border-primary h-100">
+            <div class="card-body">
+                <h5 class="card-title">
+                    <i class="bi bi-globe"></i> Option 1: Import from Website
+                </h5>
+                <p class="text-muted mb-3">
+                    Enter a company website URL to automatically extract information.
+                </p>
+
+                <div class="input-group mb-2">
+                    <input type="url" class="form-control" id="websiteUrl"
+                           placeholder="https://example.com">
+                    <button class="btn btn-primary" type="button" onclick="handleWebsiteScrape()">
+                        <i class="bi bi-download"></i> Import
+                    </button>
+                </div>
+
+                <div id="websiteStatus" class="alert" style="display: none;"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card border-primary h-100">
+            <div class="card-body">
+                <h5 class="card-title">
+                    <i class="bi bi-cloud-upload"></i> Option 2: Upload Document
+                </h5>
+                <p class="text-muted mb-3">
+                    Upload a PDF, Word doc, or text file about the company.
+                </p>
+
+                <div class="mb-2">
+                    <input type="file" class="form-control" id="documentUpload"
+                           accept=".pdf,.docx,.doc,.txt" onchange="handleFileUpload(this)">
+                    <small class="form-text text-muted">
+                        PDF, DOCX, TXT (max 10MB)
+                    </small>
+                </div>
+
+                <div id="uploadStatus" class="alert" style="display: none;"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-3">
+    <div class="col-md-12">
+        <p class="text-muted text-center small">
+            <i class="bi bi-info-circle"></i> All imported fields remain editable. Review and adjust before submitting.
+        </p>
+    </div>
+</div>
+
+<form method="POST" id="auditForm">
+    <!-- Step 1: Company Information -->
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="mb-0">Step 1: Company Information</h4>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="company_name" class="form-label">Company Name *</label>
+                                <input type="text" class="form-control" id="company_name" name="company_name"
+                                       list="company_list" required>
+                                <datalist id="company_list">
+                                    {% for company in companies %}
+                                    <option value="{{ company.company_name }}">
+                                    {% endfor %}
+                                </datalist>
+                                <small class="form-text text-muted">
+                                    Type to select existing company or enter new name
+                                </small>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="industry" class="form-label">Industry *</label>
+                                <select class="form-select" id="industry" name="industry" required>
+                                    <option value="">Select Industry</option>
+                                    {% for ind in industries %}
+                                    <option value="{{ ind }}">{{ ind }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="website" class="form-label">Website</label>
+                                <input type="url" class="form-control" id="website" name="website"
+                                       placeholder="https://example.com">
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="description" class="form-label">Description *</label>
+                                <textarea class="form-control" id="description" name="description"
+                                          rows="3" required></textarea>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Products/Services</label>
+                        <div id="products_container">
+                            <input type="text" class="form-control mb-2" name="products_services" placeholder="Product/Service #1">
+                        </div>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="addField('products_container', 'products_services', 'Product/Service')">
+                            <i class="bi bi-plus"></i> Add More
+                        </button>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Key Differentiators</label>
+                        <div id="value_props_container">
+                            <input type="text" class="form-control mb-2" name="value_props" placeholder="Differentiator #1">
+                        </div>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="addField('value_props_container', 'value_props', 'Differentiator')">
+                            <i class="bi bi-plus"></i> Add More
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Step 2: Test Questions -->
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="mb-0">Step 2: Test Questions</h4>
+                </div>
+                <div class="card-body">
+                    <div id="questions_container">
+                        <div class="question-item border p-3 mb-3 rounded">
+                            <h6>Question 1</h6>
+                            <div class="mb-2">
+                                <input type="text" class="form-control" name="questions" placeholder="What is your company?" required>
+                            </div>
+                            <div class="mb-2">
+                                <textarea class="form-control" name="expected_answers" rows="2" placeholder="Expected answer..." required></textarea>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <select class="form-select form-select-sm" name="priorities">
+                                        <option value="Medium">Medium Priority</option>
+                                        <option value="Critical">Critical</option>
+                                        <option value="High">High</option>
+                                        <option value="Low">Low</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <select class="form-select form-select-sm" name="categories">
+                                        <option value="General">General</option>
+                                        <option value="Products/Services">Products/Services</option>
+                                        <option value="Company Info">Company Info</option>
+                                        <option value="Pricing">Pricing</option>
+                                        <option value="Contact">Contact</option>
+                                        <option value="Other">Other</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="button" class="btn btn-outline-secondary" onclick="addQuestion()">
+                        <i class="bi bi-plus"></i> Add Question
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Step 3: AI Systems -->
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="mb-0">Step 3: AI Systems to Test</h4>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        {% for system in ai_systems %}
+                        <div class="col-md-4 mb-2">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="ai_systems"
+                                       value="{{ system }}" id="system_{{ loop.index }}"
+                                       {% if system in ['ChatGPT', 'Claude', 'Perplexity'] %}checked{% endif %}>
+                                <label class="form-check-label" for="system_{{ loop.index }}">
+                                    {{ system }}
+                                </label>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Step 4: Settings -->
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="mb-0">Step 4: Audit Settings</h4>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="accuracy_threshold" class="form-label">
+                                    Minimum Acceptable Score
+                                </label>
+                                <input type="number" class="form-control" id="accuracy_threshold"
+                                       name="accuracy_threshold" value="80" min="0" max="100">
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="consistency_runs" class="form-label">
+                                    Test Runs per Question (for consistency)
+                                </label>
+                                <input type="number" class="form-control" id="consistency_runs"
+                                       name="consistency_runs" value="3" min="1" max="5">
+                                <small class="form-text text-muted">
+                                    More runs = better consistency data but slower audit
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Submit -->
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <button type="submit" class="btn btn-success btn-lg w-100">
+                <i class="bi bi-play-circle"></i> Start Audit
+            </button>
+        </div>
+    </div>
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let questionCount = 1;
+
+function addQuestion() {
+    questionCount++;
+    const container = document.getElementById('questions_container');
+    const questionHtml = `
+        <div class="question-item border p-3 mb-3 rounded">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6>Question ${questionCount}</h6>
+                <button type="button" class="btn btn-sm btn-danger" onclick="this.parentElement.parentElement.remove()">
+                    <i class="bi bi-trash"></i>
+                </button>
+            </div>
+            <div class="mb-2">
+                <input type="text" class="form-control" name="questions" placeholder="Question text" required>
+            </div>
+            <div class="mb-2">
+                <textarea class="form-control" name="expected_answers" rows="2" placeholder="Expected answer..." required></textarea>
+            </div>
+            <div class="row">
+                <div class="col-md-6">
+                    <select class="form-select form-select-sm" name="priorities">
+                        <option value="Medium">Medium Priority</option>
+                        <option value="Critical">Critical</option>
+                        <option value="High">High</option>
+                        <option value="Low">Low</option>
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <select class="form-select form-select-sm" name="categories">
+                        <option value="General">General</option>
+                        <option value="Products/Services">Products/Services</option>
+                        <option value="Company Info">Company Info</option>
+                        <option value="Pricing">Pricing</option>
+                        <option value="Contact">Contact</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    `;
+    container.insertAdjacentHTML('beforeend', questionHtml);
+}
+
+function addField(containerId, fieldName, placeholder) {
+    const container = document.getElementById(containerId);
+    const count = container.querySelectorAll('input').length + 1;
+    const html = `<input type="text" class="form-control mb-2" name="${fieldName}" placeholder="${placeholder} #${count}">`;
+    container.insertAdjacentHTML('beforeend', html);
+}
+
+// Handle website scraping and auto-fill
+async function handleWebsiteScrape() {
+    const url = document.getElementById('websiteUrl').value.trim();
+    if (!url) {
+        alert('Please enter a website URL');
+        return;
+    }
+
+    const statusDiv = document.getElementById('websiteStatus');
+    statusDiv.style.display = 'block';
+    statusDiv.className = 'alert alert-info';
+    statusDiv.innerHTML = '<i class="bi bi-hourglass-split"></i> Scraping website and extracting information...';
+
+    try {
+        const response = await fetch('/api/scrape-website', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ url: url })
+        });
+
+        const result = await response.json();
+
+        if (response.ok && result.success) {
+            const data = result.data;
+
+            // Auto-fill company information
+            if (data.company_name) document.getElementById('company_name').value = data.company_name;
+            if (data.industry) document.getElementById('industry').value = data.industry;
+            if (data.website) document.getElementById('website').value = data.website;
+            if (data.description) document.getElementById('description').value = data.description;
+
+            // Clear and populate products
+            if (data.products_services && data.products_services.length > 0) {
+                const container = document.getElementById('products_container');
+                container.innerHTML = '';
+                data.products_services.forEach((product) => {
+                    container.insertAdjacentHTML('beforeend',
+                        `<input type="text" class="form-control mb-2" name="products_services" value="${product}">`);
+                });
+            }
+
+            // Clear and populate value props
+            if (data.value_props && data.value_props.length > 0) {
+                const container = document.getElementById('value_props_container');
+                container.innerHTML = '';
+                data.value_props.forEach((prop) => {
+                    container.insertAdjacentHTML('beforeend',
+                        `<input type="text" class="form-control mb-2" name="value_props" value="${prop}">`);
+                });
+            }
+
+            statusDiv.className = 'alert alert-success';
+            statusDiv.innerHTML = '<i class="bi bi-check-circle"></i> Information extracted from website! Please review and edit the fields below.';
+
+            // Scroll to the form
+            document.getElementById('auditForm').scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+        } else {
+            throw new Error(result.error || 'Failed to scrape website');
+        }
+    } catch (error) {
+        statusDiv.className = 'alert alert-danger';
+        statusDiv.innerHTML = `<i class="bi bi-exclamation-triangle"></i> Error: ${error.message}`;
+    }
+}
+
+// Handle document upload and auto-fill
+async function handleFileUpload(input) {
+    const file = input.files[0];
+    if (!file) return;
+
+    const statusDiv = document.getElementById('uploadStatus');
+    statusDiv.style.display = 'block';
+    statusDiv.className = 'alert alert-info';
+    statusDiv.innerHTML = '<i class="bi bi-hourglass-split"></i> Extracting information from document...';
+
+    const formData = new FormData();
+    formData.append('file', file);
+
+    try {
+        const response = await fetch('/api/upload-document', {
+            method: 'POST',
+            body: formData
+        });
+
+        const result = await response.json();
+
+        if (response.ok && result.success) {
+            const data = result.data;
+
+            // Auto-fill company information
+            if (data.company_name) document.getElementById('company_name').value = data.company_name;
+            if (data.industry) document.getElementById('industry').value = data.industry;
+            if (data.website) document.getElementById('website').value = data.website;
+            if (data.description) document.getElementById('description').value = data.description;
+
+            // Clear and populate products
+            if (data.products_services && data.products_services.length > 0) {
+                const container = document.getElementById('products_container');
+                container.innerHTML = '';
+                data.products_services.forEach((product) => {
+                    container.insertAdjacentHTML('beforeend',
+                        `<input type="text" class="form-control mb-2" name="products_services" value="${product}">`);
+                });
+            }
+
+            // Clear and populate value props
+            if (data.value_props && data.value_props.length > 0) {
+                const container = document.getElementById('value_props_container');
+                container.innerHTML = '';
+                data.value_props.forEach((prop) => {
+                    container.insertAdjacentHTML('beforeend',
+                        `<input type="text" class="form-control mb-2" name="value_props" value="${prop}">`);
+                });
+            }
+
+            statusDiv.className = 'alert alert-success';
+            statusDiv.innerHTML = '<i class="bi bi-check-circle"></i> Information extracted successfully! Please review and edit the fields below.';
+
+            // Scroll to the form
+            document.getElementById('auditForm').scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+        } else {
+            throw new Error(result.error || 'Failed to process document');
+        }
+    } catch (error) {
+        statusDiv.className = 'alert alert-danger';
+        statusDiv.innerHTML = `<i class="bi bi-exclamation-triangle"></i> Error: ${error.message}`;
+    }
+
+    // Clear file input
+    input.value = '';
+}
+
+// Autofill company data when selecting existing company
+document.getElementById('company_name').addEventListener('change', async function() {
+    const companyName = this.value;
+    if (!companyName) return;
+
+    try {
+        const response = await fetch(`/api/company/${encodeURIComponent(companyName)}/profile`);
+        if (response.ok) {
+            const data = await response.json();
+
+            // Fill in the form
+            if (data.industry) document.getElementById('industry').value = data.industry;
+            if (data.website) document.getElementById('website').value = data.website;
+            if (data.description) document.getElementById('description').value = data.description;
+
+            // Clear and populate products
+            if (data.products_services && data.products_services.length > 0) {
+                const container = document.getElementById('products_container');
+                container.innerHTML = '';
+                data.products_services.forEach((product, i) => {
+                    container.insertAdjacentHTML('beforeend',
+                        `<input type="text" class="form-control mb-2" name="products_services" value="${product}">`);
+                });
+            }
+
+            // Clear and populate value props
+            if (data.value_props && data.value_props.length > 0) {
+                const container = document.getElementById('value_props_container');
+                container.innerHTML = '';
+                data.value_props.forEach((prop, i) => {
+                    container.insertAdjacentHTML('beforeend',
+                        `<input type="text" class="form-control mb-2" name="value_props" value="${prop}">`);
+                });
+            }
+        }
+    } catch (error) {
+        console.error('Error fetching company data:', error);
+    }
+});
+</script>
+{% endblock %}

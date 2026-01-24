@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - AI Accuracy Audit{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-12">
+        <h1 class="mb-3">
+            <i class="bi bi-speedometer2"></i> Dashboard
+        </h1>
+    </div>
+</div>
+
+<!-- Summary Statistics -->
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card stat-card">
+            <p class="text-muted mb-1 small text-uppercase">
+                <i class="bi bi-building"></i> Total Companies
+            </p>
+            <h2 class="mb-0">{{ total_companies }}</h2>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card stat-card">
+            <p class="text-muted mb-1 small text-uppercase">
+                <i class="bi bi-file-earmark-check"></i> Total Audits
+            </p>
+            <h2 class="mb-0">{{ total_audits }}</h2>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card stat-card">
+            <p class="text-muted mb-1 small text-uppercase">
+                <i class="bi bi-bar-chart"></i> Average Score
+            </p>
+            <h2 class="mb-0">{{ avg_score }}%</h2>
+        </div>
+    </div>
+</div>
+
+<!-- Action Buttons -->
+<div class="row mb-4">
+    <div class="col-md-12">
+        <a href="{{ url_for('new_audit') }}" class="btn btn-primary btn-lg">
+            <i class="bi bi-plus-circle"></i> Start New Audit
+        </a>
+    </div>
+</div>
+
+<!-- Companies List -->
+<div class="row">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header bg-white">
+                <h4 class="mb-0"><i class="bi bi-building"></i> Companies</h4>
+            </div>
+            <div class="card-body">
+                {% if companies %}
+                <div class="row">
+                    {% for company in companies %}
+                    <div class="col-md-6 col-lg-4 mb-4">
+                        <div class="card company-card h-100">
+                            <div class="card-body">
+                                <h5 class="card-title">
+                                    <a href="{{ url_for('company_detail', company_name=company.company_name) }}"
+                                       class="text-decoration-none">
+                                        {{ company.company_name }}
+                                    </a>
+                                </h5>
+                                <p class="text-muted small">
+                                    <i class="bi bi-tag"></i> {{ company.industry }}
+                                </p>
+
+                                {% if company.website %}
+                                <p class="small">
+                                    <i class="bi bi-globe"></i>
+                                    <a href="{{ company.website }}" target="_blank" class="text-muted">
+                                        Visit Website
+                                    </a>
+                                </p>
+                                {% endif %}
+
+                                <hr>
+
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <small class="text-muted">Audits:</small>
+                                        <br><strong>{{ company.total_audits }}</strong>
+                                    </div>
+                                    <div>
+                                        <small class="text-muted">Last Score:</small>
+                                        <br>
+                                        {% if company.latest_score %}
+                                        <span class="badge
+                                            {% if company.latest_score >= 90 %}bg-success
+                                            {% elif company.latest_score >= 80 %}bg-secondary
+                                            {% elif company.latest_score >= 61 %}bg-warning
+                                            {% elif company.latest_score >= 41 %}bg-orange
+                                            {% else %}bg-danger{% endif %}">
+                                            {{ company.latest_score|round(1) }}%
+                                        </span>
+                                        {% else %}
+                                        <span class="badge bg-secondary">N/A</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+
+                                {% if company.latest_audit_date %}
+                                <p class="text-muted small mt-2 mb-0">
+                                    <i class="bi bi-calendar"></i>
+                                    Last audit: {{ company.latest_audit_date }}
+                                </p>
+                                {% endif %}
+
+                                <a href="{{ url_for('company_detail', company_name=company.company_name) }}"
+                                   class="btn btn-sm btn-outline-primary mt-3 w-100">
+                                    <i class="bi bi-eye"></i> View Details
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="text-center py-5">
+                    <i class="bi bi-inbox" style="font-size: 4rem; color: #ccc;"></i>
+                    <p class="text-muted mt-3">No companies yet. Start your first audit!</p>
+                    <a href="{{ url_for('new_audit') }}" class="btn btn-primary">
+                        <i class="bi bi-plus-circle"></i> Create First Audit
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

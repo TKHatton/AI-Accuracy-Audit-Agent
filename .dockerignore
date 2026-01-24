@@ -1,0 +1,23 @@
+# Docker ignore file
+venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.so
+*.egg
+*.egg-info
+.git/
+.gitignore
+.env
+.vscode/
+.idea/
+*.md
+!README.md
+data/*.db
+output/
+logs/
+.DS_Store
+*.swp
+*.swo

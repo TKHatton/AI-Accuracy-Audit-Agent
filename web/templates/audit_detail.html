@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+
+{% block title %}Audit Details - {{ company_name }}{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-12">
+        <a href="{{ url_for('company_detail', company_name=company_name) }}" class="btn btn-outline-light mb-3">
+            <i class="bi bi-arrow-left"></i> Back to Company
+        </a>
+        <h1 class="text-white">
+            <i class="bi bi-file-earmark-check"></i> Audit Details
+        </h1>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header bg-white">
+                <h4 class="mb-0">{{ company_name }} - {{ audit.audit_date[:10] if audit.audit_date else 'N/A' }}</h4>
+            </div>
+            <div class="card-body">
+                <!-- Overall Score -->
+                <div class="text-center mb-4">
+                    <div class="score-badge
+                        {% if audit.overall_score >= 90 %}score-excellent
+                        {% elif audit.overall_score >= 80 %}score-good
+                        {% elif audit.overall_score >= 61 %}score-moderate
+                        {% elif audit.overall_score >= 41 %}score-concern
+                        {% else %}score-critical{% endif %}">
+                        {{ audit.overall_score|round(1) }}%
+                    </div>
+                    <p class="mt-2 text-muted">Overall Accuracy Score</p>
+                </div>
+
+                <!-- Key Metrics -->
+                <div class="row mb-4">
+                    <div class="col-md-3">
+                        <div class="text-center">
+                            <h3>{{ audit.total_questions }}</h3>
+                            <small class="text-muted">Questions Tested</small>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="text-center">
+                            <h3>{{ audit.total_responses }}</h3>
+                            <small class="text-muted">Total Responses</small>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="text-center">
+                            <h3 class="text-danger">{{ audit.critical_issues }}</h3>
+                            <small class="text-muted">Critical Issues</small>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="text-center">
+                            <h3 class="text-warning">{{ audit.moderate_issues }}</h3>
+                            <small class="text-muted">Moderate Issues</small>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Audit ID -->
+                <div class="alert alert-info">
+                    <strong>Audit ID:</strong> {{ audit.audit_id }}<br>
+                    <strong>Generated:</strong> {{ audit.created_at if audit.created_at else audit.audit_date }}
+                </div>
+
+                <!-- System Scores -->
+                {% if audit.system_scores_json %}
+                <h5>AI System Performance</h5>
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>AI System</th>
+                                <th>Average Score</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% set scores = audit.system_scores_json | fromjson %}
+                            {% for system, score in scores.items() %}
+                            <tr>
+                                <td>{{ system }}</td>
+                                <td>
+                                    <div class="progress">
+                                        <div class="progress-bar
+                                            {% if score >= 90 %}bg-success
+                                            {% elif score >= 80 %}bg-secondary
+                                            {% elif score >= 61 %}bg-warning
+                                            {% else %}bg-danger{% endif %}"
+                                             role="progressbar"
+                                             style="width: {{ score }}%">
+                                            {{ score|round(1) }}%
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% endif %}
+
+                <!-- Report Download -->
+                <div class="mt-4">
+                    <p><strong>Full Report:</strong> Navigate to
+                        <code>output/{{ company_name.replace(' ', '_') }}/{{ audit.audit_date[:10] }}/</code>
+                        to view the complete DOCX report.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,275 @@
+{% extends "base.html" %}
+
+{% block title %}{{ company_name }} - AI Accuracy Audit{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-12">
+        <a href="{{ url_for('dashboard') }}" class="btn btn-outline-light mb-3">
+            <i class="bi bi-arrow-left"></i> Back to Dashboard
+        </a>
+        <h1 class="text-white">
+            <i class="bi bi-building"></i> {{ company_name }}
+        </h1>
+    </div>
+</div>
+
+<!-- Company Profile -->
+{% if profile %}
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header bg-white">
+                <h4 class="mb-0"><i class="bi bi-info-circle"></i> Company Profile</h4>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <p><strong>Industry:</strong> {{ profile.industry.value }}</p>
+                        {% if profile.website %}
+                        <p><strong>Website:</strong>
+                            <a href="{{ profile.website }}" target="_blank">{{ profile.website }}</a>
+                        </p>
+                        {% endif %}
+                        <p><strong>Description:</strong><br>{{ profile.description }}</p>
+                    </div>
+                    <div class="col-md-6">
+                        {% if profile.key_products_services %}
+                        <p><strong>Products/Services:</strong></p>
+                        <ul>
+                            {% for product in profile.key_products_services %}
+                            <li>{{ product }}</li>
+                            {% endfor %}
+                        </ul>
+                        {% endif %}
+
+                        {% if profile.unique_value_props %}
+                        <p><strong>Key Differentiators:</strong></p>
+                        <ul>
+                            {% for prop in profile.unique_value_props %}
+                            <li>{{ prop }}</li>
+                            {% endfor %}
+                        </ul>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Trend Charts -->
+{% if trend_data and trend_data|length > 1 %}
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header bg-white">
+                <h4 class="mb-0"><i class="bi bi-graph-up"></i> Accuracy Trend</h4>
+            </div>
+            <div class="card-body">
+                <canvas id="trendChart" height="80"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header bg-white">
+                <h4 class="mb-0"><i class="bi bi-exclamation-triangle"></i> Issues Trend</h4>
+            </div>
+            <div class="card-body">
+                <canvas id="issuesChart" height="80"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Audit History -->
+<div class="row">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <h4 class="mb-0"><i class="bi bi-clock-history"></i> Audit History</h4>
+                <a href="{{ url_for('new_audit') }}" class="btn btn-primary">
+                    <i class="bi bi-plus-circle"></i> New Audit
+                </a>
+            </div>
+            <div class="card-body">
+                {% if audits %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Score</th>
+                                <th>Questions</th>
+                                <th>Issues</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for audit in audits %}
+                            <tr>
+                                <td>{{ audit.audit_date[:10] if audit.audit_date else 'N/A' }}</td>
+                                <td>
+                                    <span class="score-badge
+                                        {% if audit.overall_score >= 90 %}score-excellent
+                                        {% elif audit.overall_score >= 80 %}score-good
+                                        {% elif audit.overall_score >= 61 %}score-moderate
+                                        {% elif audit.overall_score >= 41 %}score-concern
+                                        {% else %}score-critical{% endif %}"
+                                        style="font-size: 1rem; padding: 0.25rem 0.75rem;">
+                                        {{ audit.overall_score|round(1) }}%
+                                    </span>
+                                </td>
+                                <td>{{ audit.total_questions }}</td>
+                                <td>
+                                    <span class="badge bg-danger">{{ audit.critical_issues }} Critical</span>
+                                    <span class="badge bg-warning text-dark">{{ audit.moderate_issues }} Moderate</span>
+                                    <span class="badge bg-info">{{ audit.minor_issues }} Minor</span>
+                                </td>
+                                <td>
+                                    <span class="badge bg-success">Complete</span>
+                                </td>
+                                <td>
+                                    <a href="{{ url_for('view_audit', audit_id=audit.audit_id) }}"
+                                       class="btn btn-sm btn-outline-primary">
+                                        <i class="bi bi-eye"></i> View
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-5">
+                    <i class="bi bi-inbox" style="font-size: 4rem; color: #ccc;"></i>
+                    <p class="text-muted mt-3">No audits yet for this company.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% if trend_data and trend_data|length > 1 %}
+<script>
+// Trend data from server
+const trendData = {{ trend_data|tojson }};
+
+// Prepare data for charts
+const dates = trendData.map(d => d.date);
+const scores = trendData.map(d => d.score);
+const criticalIssues = trendData.map(d => d.critical_issues);
+const moderateIssues = trendData.map(d => d.moderate_issues);
+const minorIssues = trendData.map(d => d.minor_issues);
+
+// Score Trend Chart
+const trendCtx = document.getElementById('trendChart').getContext('2d');
+new Chart(trendCtx, {
+    type: 'line',
+    data: {
+        labels: dates,
+        datasets: [{
+            label: 'Accuracy Score',
+            data: scores,
+            borderColor: '#007BFF',
+            backgroundColor: 'rgba(0, 123, 255, 0.1)',
+            borderWidth: 3,
+            tension: 0.4,
+            fill: true,
+            pointRadius: 5,
+            pointHoverRadius: 7
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                display: true,
+                position: 'top'
+            },
+            tooltip: {
+                callbacks: {
+                    label: function(context) {
+                        return 'Score: ' + context.parsed.y.toFixed(1) + '%';
+                    }
+                }
+            }
+        },
+        scales: {
+            y: {
+                beginAtZero: true,
+                max: 100,
+                ticks: {
+                    callback: function(value) {
+                        return value + '%';
+                    }
+                }
+            }
+        }
+    }
+});
+
+// Issues Trend Chart
+const issuesCtx = document.getElementById('issuesChart').getContext('2d');
+new Chart(issuesCtx, {
+    type: 'bar',
+    data: {
+        labels: dates,
+        datasets: [
+            {
+                label: 'Critical',
+                data: criticalIssues,
+                backgroundColor: '#DC3545',
+                borderWidth: 0
+            },
+            {
+                label: 'Moderate',
+                data: moderateIssues,
+                backgroundColor: '#FFC107',
+                borderWidth: 0
+            },
+            {
+                label: 'Minor',
+                data: minorIssues,
+                backgroundColor: '#17A2B8',
+                borderWidth: 0
+            }
+        ]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                display: true,
+                position: 'top'
+            }
+        },
+        scales: {
+            x: {
+                stacked: true
+            },
+            y: {
+                stacked: true,
+                beginAtZero: true,
+                ticks: {
+                    stepSize: 1
+                }
+            }
+        }
+    }
+});
+</script>
+{% endif %}
+{% endblock %}
