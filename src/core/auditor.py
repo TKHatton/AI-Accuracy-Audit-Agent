@@ -26,15 +26,25 @@ class AuditEngine:
     """Main engine for conducting AI accuracy audits"""
 
     def __init__(self):
-        self.scorer = AccuracyScorer()
-        self.analyzer = ReportAnalyzer()
+        self.scorer = None  # Lazy initialize
+        self.analyzer = None  # Lazy initialize
         self.database = AuditDatabase()
+
+    def _ensure_initialized(self):
+        """Lazy initialize scorer and analyzer"""
+        if self.scorer is None:
+            self.scorer = AccuracyScorer()
+        if self.analyzer is None:
+            self.analyzer = ReportAnalyzer()
 
     async def run_audit(self, config: AuditConfiguration) -> AuditReport:
         """
         Execute complete audit workflow
         Returns: AuditReport with all results
         """
+        # Initialize scorer and analyzer on first use
+        self._ensure_initialized()
+
         logger.info(f"Starting audit for {config.company_profile.company_name}")
         console.print(f"\n[bold cyan]Starting Audit for {config.company_profile.company_name}[/bold cyan]\n")
 

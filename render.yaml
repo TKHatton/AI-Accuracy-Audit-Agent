@@ -29,6 +29,9 @@ services:
       mountPath: /opt/render/project/src/data
       sizeGB: 1
 
+    # Health check configuration
+    healthCheckPath: /api/health
+
 # Optional: Database (if you want PostgreSQL instead of SQLite)
 # - type: pserv
 #   name: audit-db

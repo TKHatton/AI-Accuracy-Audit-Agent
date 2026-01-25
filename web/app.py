@@ -5,6 +5,7 @@ Professional web interface with company-specific databases
 
 import asyncio
 import os
+import logging
 from datetime import datetime
 from pathlib import Path
 from flask import Flask, render_template, request, redirect, url_for, flash, jsonify, session
@@ -12,8 +13,17 @@ from flask_login import LoginManager, UserMixin, login_user, logout_user, login_
 from werkzeug.security import generate_password_hash, check_password_hash
 import sys
 
+# Configure logging
+logging.basicConfig(
+    level=logging.INFO,
+    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+)
+logger = logging.getLogger(__name__)
+
 # Add parent directory to path
 sys.path.insert(0, str(Path(__file__).parent.parent))
+
+logger.info("Starting Flask application initialization...")
 
 from src.core.company_database import CompanyDatabaseManager
 from src.core.auditor import AuditEngine
@@ -43,7 +53,13 @@ login_manager.init_app(app)
 login_manager.login_view = 'login'
 
 # Database manager
-db_manager = CompanyDatabaseManager()
+logger.info("Initializing database manager...")
+try:
+    db_manager = CompanyDatabaseManager()
+    logger.info("Database manager initialized successfully")
+except Exception as e:
+    logger.error(f"Failed to initialize database manager: {e}", exc_info=True)
+    raise
 
 
 # Simple user model (in production, use proper user database)
@@ -373,6 +389,8 @@ def scrape_website():
     except Exception as e:
         return jsonify({'error': f'Error scraping website: {str(e)}'}), 500
 
+
+logger.info("Flask application initialization complete - ready to serve requests")
 
 if __name__ == '__main__':
     # Development server
