@@ -25,8 +25,13 @@ OUTPUT_DIR = BASE_DIR / "output"
 DATA_DIR = BASE_DIR / "data"
 
 # Create directories if they don't exist
-OUTPUT_DIR.mkdir(exist_ok=True)
-DATA_DIR.mkdir(exist_ok=True)
+try:
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+except (PermissionError, OSError) as e:
+    # Log warning but don't crash on startup
+    import logging
+    logging.warning(f"Could not create directories on startup: {e}")
 
 # Database
 DATABASE_PATH = DATA_DIR / "audits.db"

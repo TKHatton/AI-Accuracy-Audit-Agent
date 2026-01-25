@@ -8,9 +8,6 @@ import re
 import logging
 from typing import Dict, List, Optional
 from anthropic import Anthropic
-from sentence_transformers import SentenceTransformer
-from sklearn.metrics.pairwise import cosine_similarity
-import numpy as np
 
 from src.core.models import (
     AccuracyScore, AIResponse, QuestionResult, TestQuestion, GapAnalysis, Recommendation
@@ -37,11 +34,16 @@ class AccuracyScorer:
         """Lazy load the embedding model"""
         if self.embedding_model is None:
             logger.info("Loading semantic similarity model...")
+            # Lazy import heavy ML libraries only when needed
+            from sentence_transformers import SentenceTransformer
             self.embedding_model = SentenceTransformer('all-MiniLM-L6-v2')
         return self.embedding_model
 
     def calculate_semantic_similarity(self, text1: str, text2: str) -> float:
         """Calculate semantic similarity between two texts using embeddings"""
+        # Lazy import heavy ML libraries
+        from sklearn.metrics.pairwise import cosine_similarity
+
         model = self._get_embedding_model()
 
         # Generate embeddings
